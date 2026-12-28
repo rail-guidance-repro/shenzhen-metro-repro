@@ -1,4 +1,4 @@
-"""Export Shenzhen evaluation metrics, figures, and published reference data."""
+"""Export metrics and figures from Shenzhen experiment runs."""
 
 from __future__ import annotations
 
@@ -11,34 +11,6 @@ from statistics import fmean
 
 import numpy as np
 
-
-PAPER_PCPR = (0, 20, 40, 60, 80, 100)
-PAPER_MISSES = (
-    (1, 54344, 44882, 34712, 22517, 10879, 2732),
-    (2, 42302, 36483, 26312, 18621, 10677, 1822),
-    (3, 87892, 70536, 55407, 35622, 18418, 3036),
-    (4, 3795, 1569, 506, 810, 202, 51),
-    (5, 47969, 38557, 27476, 18368, 8400, 103),
-    (7, 65881, 54142, 41188, 27628, 15838, 3846),
-    (9, 36938, 30461, 24389, 17204, 10727, 810),
-    (11, 15231, 12701, 9816, 6477, 3441, 708),
-)
-PAPER_DEPARTURES = (
-    (52876, 59207, 66178, 73898, 82516, 92205),
-    (114632, 111331, 107705, 103690, 99208, 94158),
-    (108346, 105714, 102826, 99628, 96057, 92031),
-    (77718, 79129, 80669, 82372, 84275, 86431),
-    (16462, 14653, 12656, 10446, 7978, 5209),
-)
-PAPER_BASELINES = (
-    ("A-SO", 2680.96, 263.15, 947, 115.05, 610),
-    ("A2", 1101.68, 204.41, 131, 66.58, 585),
-    ("MSA", 510.23, 186.20, 142, 90.31, 321),
-    ("CE", 304.11, 223.85, 1573, 46.11, 291),
-    ("Exact SO", 315.44, 163.39, 8432, 49.79, 379),
-    ("DHGNN-MARL", 64.03, 172.30, 126, 40.43, 212),
-)
-PAPER_RAIL_TIME = (2945, 2584, 2211, 1870, 1500, 1151)
 
 INTERVAL_SECONDS = 30 * 60
 METRIC_COLUMNS = (
@@ -67,28 +39,6 @@ def _clock_time(seconds: int) -> str:
 
 def _interval_name(start: int, end: int) -> str:
     return f"{_clock_time(start)}–{_clock_time(end)}"
-
-
-def write_paper_reference(output: Path) -> None:
-    """Export published Table 3–5 values and Fig. 14 bar labels as CSV."""
-    output.mkdir(parents=True, exist_ok=True)
-    columns = _pcpr_columns(PAPER_PCPR)
-    _write_csv(output / "table_3_stranded_by_line.csv", ("line", *columns), PAPER_MISSES)
-    _write_csv(
-        output / "table_4_departures_by_interval.csv",
-        ("interval_start_s", "interval_end_s", "interval", *columns),
-        ((i * INTERVAL_SECONDS, (i + 1) * INTERVAL_SECONDS,
-          _interval_name(i * INTERVAL_SECONDS, (i + 1) * INTERVAL_SECONDS), *counts)
-         for i, counts in enumerate(PAPER_DEPARTURES)),
-    )
-    _write_csv(
-        output / "table_5_baseline_comparison.csv",
-        ("method", "computation_seconds", "mean_wait_s", "affected_passengers",
-         "mean_wait_increase_s", "max_wait_increase_s"),
-        PAPER_BASELINES,
-    )
-    _write_csv(output / "figure_14_rail_travel_time.csv", ("pcpr", "mean_rail_travel_s"),
-               zip(PAPER_PCPR, PAPER_RAIL_TIME))
 
 
 def _line_id(name: str) -> str:
@@ -285,7 +235,6 @@ def write_report(
     if not metrics or horizon <= 0:
         raise ValueError("Reports require a positive horizon and evaluated PCPR scenarios.")
     output.mkdir(parents=True, exist_ok=True)
-    write_paper_reference(output / "paper_reference")
     metrics = [dict(row) for row in sorted(metrics, key=lambda row: row["pcpr"])]
     for row in metrics:
         if row["mean_wait_s"] is not None and row["mean_ride_s"] is not None:

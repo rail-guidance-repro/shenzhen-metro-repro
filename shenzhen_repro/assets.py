@@ -20,7 +20,6 @@ from pathlib import Path
 
 SHENZHEN_NETWORK_DIR = Path(__file__).resolve().parent / "network"
 SHENZHEN_LINES = (1, 2, 3, 4, 5, 7, 9, 11)
-PAPER_DEPARTURES = (52876, 114632, 108346, 77718, 16462)
 # Physical transfer groups in the local Shenzhen network. Keys identify stations
 # independently of direction, which is encoded by the sign in SUMO stop IDs.
 SHENZHEN_TRANSFERS = (
@@ -147,16 +146,7 @@ def _generated_service(patterns: dict[str, ServicePattern], horizon: int) -> tup
 
 
 def _departure_times(count: int, horizon: int, rng: random.Random) -> list[int]:
-    intervals = [horizon * index // len(PAPER_DEPARTURES) for index in range(len(PAPER_DEPARTURES) + 1)]
-    weights = [weight if end > begin else 0 for weight, begin, end in
-               zip(PAPER_DEPARTURES, intervals, intervals[1:])]
-    total = sum(weights)
-    quotas = [divmod(weight * count, total) for weight in weights]
-    remaining = count - sum(amount for amount, _ in quotas)
-    rounded_up = set(sorted(range(len(quotas)), key=lambda index: -quotas[index][1])[:remaining])
-    return [rng.randrange(begin, end)
-            for index, ((amount, _), begin, end) in enumerate(zip(quotas, intervals, intervals[1:]))
-            for _ in range(amount + (index in rounded_up))]
+    return sorted(rng.randrange(horizon) for _ in range(count))
 
 
 def _valid_transfers(patterns: dict[str, ServicePattern], demo: bool) -> list[tuple[str, str, str, str]]:

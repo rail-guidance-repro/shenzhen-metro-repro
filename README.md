@@ -69,7 +69,7 @@ The [Shenzhen preset](shenzhen_repro/shenzhen-paper.toml) describes the case-stu
 | Optimization | Adam at `3e-4`, multiplied by `0.9` every 200 episodes, with encoder and policy gradient clips of `1.0` and `0.5` |
 | Reward | `0.01` per deferral, individual weight `0.5`, and stability constant `1e-8` |
 
-`demo` creates a miniature network and generates demand. `synthetic` samples departures using the unguided case's half-hour distribution and generates itineraries on the bundled Shenzhen topology. Its default surrogate timetable uses a 300-second headway, a capacity of 50 passengers per train, and a dwell time of 35 seconds. The public quick start above selects `fixed` with explicit synthetic XML inputs.
+`demo` creates a miniature network and generates demand. `synthetic` generates itineraries on the bundled Shenzhen topology. Both profiles sample departure times uniformly across the scenario window. The default surrogate timetable for `synthetic` uses a 300-second headway, a capacity of 50 passengers per train, and a dwell time of 35 seconds. The public quick start above selects `fixed` with explicit synthetic XML inputs.
 
 ## Outputs and metric definitions
 
@@ -77,7 +77,7 @@ The [Shenzhen preset](shenzhen_repro/shenzhen-paper.toml) describes the case-stu
 - `mean_wait_s` measures station waiting time among completed trips. `mean_wait_with_penalty_s` averages over all passengers and applies the configured unfinished-trip cost, 9,000 seconds in the Shenzhen preset. `--write-individual` exports individual metrics. Paired waiting-time increases use passengers who completed both the unguided and guided trips.
 - `mean_rail_travel_s` adds station waiting and in-vehicle time for completed trips. `mean_travel_s` measures elapsed time from departure to arrival, including access and transfer walks.
 - A missed boarding counts a waiting passenger once for each full train that departs from their platform and serves their downstream stop. A passenger can contribute several events.
-- `paper_reference/` contains figure and table values transcribed from the manuscript. The evaluation files outside that directory contain results from the current run.
+- Evaluation tables and figures are generated from the current run.
 
 During self-play, guided passengers enter the candidate pool at the start of the simulation. The policy uses station queues, segment load rates, OD information, and the next scheduled train arrival. The encoder uses 32 channels for graph messages and 4 channels for each embedding. The Shenzhen preset uses 116 seconds per transfer in the estimated trip-time feature. SUMO computes the transfer walks during simulation.
 
