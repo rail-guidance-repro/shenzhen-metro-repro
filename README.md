@@ -81,7 +81,7 @@ The [Shenzhen preset](shenzhen_repro/shenzhen-paper.toml) describes the case-stu
 
 During self-play, guided passengers enter the candidate pool at the start of the simulation. The policy uses station queues, segment load rates, OD information, and the next scheduled train arrival. The encoder uses 32 channels for graph messages and 4 channels for each embedding. The Shenzhen preset uses 116 seconds per transfer in the estimated trip-time feature. SUMO computes the transfer walks during simulation.
 
-The teams share a SUMO run and compare passengers by waiting-time rank at the end of each episode. REINFORCE updates the active policy using its team's normalized returns. The shared team score cancels during centering and is recorded separately. The training report summarizes the frozen reference team's mean wait over each synchronization block.
+The teams share a SUMO run and compare passengers by waiting-time rank at the end of each episode. The trainer first standardizes the per-passenger returns, which combine the weighted individual reward and deferral penalties. It then adds the shared team score to each standardized return and uses the resulting values in the REINFORCE update of the active policy. The team score is also recorded separately. The training report summarizes the frozen reference team's mean wait over each synchronization block.
 
 ## Fixed-route comparators
 
