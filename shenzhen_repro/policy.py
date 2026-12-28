@@ -146,8 +146,8 @@ def normalized_returns(
     not finish with NaN. Assign those passengers the configured waiting cost.
     Each team orders its passengers from shortest to longest wait before pairing
     equal ranks. A tie is included in the pair count and awards neither team a win.
-    The team score is shared by the active team so its additive contribution
-    cancels out when Eq. 16 centers that team's returns.
+    Normalize individual returns within the active team before adding its shared
+    team score as in Eq. 16.
     """
     if active_waits.ndim != 1 or reference_waits.shape != active_waits.shape:
         raise ValueError("The two self-play teams must contain equal-length waiting-time vectors.")
@@ -166,10 +166,10 @@ def normalized_returns(
 
     mean_wait = (active.mean() + reference.mean()) / 2
     individual_reward = ((mean_wait - active) / mean_wait.clamp_min(epsilon)).clamp(-1.0, 1.0)
-    returns = team_score + individual_weight * individual_reward - deferral_penalty * deferral_counts.to(active)
-    return_variance, return_mean = torch.var_mean(returns, unbiased=False)
-    normalized = (returns - return_mean) / (return_variance.sqrt() + epsilon)
-    return normalized, team_score
+    individual_returns = individual_weight * individual_reward - deferral_penalty * deferral_counts.to(active)
+    return_variance, return_mean = torch.var_mean(individual_returns, unbiased=False)
+    normalized_individual = (individual_returns - return_mean) / (return_variance.sqrt() + epsilon)
+    return normalized_individual + team_score, team_score
 
 
 def reinforce_loss(
