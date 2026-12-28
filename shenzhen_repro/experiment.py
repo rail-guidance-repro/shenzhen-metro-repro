@@ -42,6 +42,7 @@ def metrics(run: Run, unfinished_wait: float) -> dict:
     return {
         "population": len(run.departures), "departed": int((run.departures >= 0).sum()),
         "completed": int(run.completed.sum()), "mean_wait_s": mean(run.waits),
+        "stranded_passengers": len(set().union(*run.stranded_by_line.values())),
         "mean_wait_with_penalty_s": float(waiting_costs(run, unfinished_wait).mean()),
         "mean_ride_s": mean(run.rides), "mean_travel_s": mean(run.travel),
         "policy_seconds": run.policy_seconds,
@@ -271,7 +272,7 @@ def evaluate(sim: ShenzhenSimulation, output: Path, seed: int, device: torch.dev
         model = DHGNNPolicy(**asdict(policy), horizon_seconds=sim.horizon).to(device).eval()
         model.load_state_dict(state["model"])
     permutation = np.random.default_rng(seed).permutation(len(sim.passengers))
-    rows, departures, states, missed_boardings, interval_counts = [], {}, {}, {}, {}
+    rows, departures, states, stranded, interval_counts = [], {}, {}, {}, {}
     unguided = None
     for ratio in sorted(set(ratios)):
         generator = torch.Generator(device=device).manual_seed(seed)
@@ -290,12 +291,12 @@ def evaluate(sim: ShenzhenSimulation, output: Path, seed: int, device: torch.dev
         rows.append(row)
         departures[ratio] = run.departures.tolist()
         states[ratio] = run.station_waiting
-        missed_boardings[ratio] = run.missed_boardings
+        stranded[ratio] = run.stranded_by_line
         interval_counts[ratio] = run.station_interval_counts
         if write_individual:
             write_passengers(sim, run, output / f"{label}_passengers.csv", guided, unfinished_wait)
         print(json.dumps(row), flush=True)
-    write_report(output, rows, departures, states, sim.stations, missed_boardings, sim.horizon,
+    write_report(output, rows, departures, states, sim.stations, stranded, sim.horizon,
                  station_interval_counts=interval_counts, station_xy=sim.station_xy)
     return rows
 

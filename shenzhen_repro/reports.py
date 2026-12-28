@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import math
 import re
-from collections import Counter
 from pathlib import Path
 from statistics import fmean
 
@@ -14,7 +13,7 @@ import numpy as np
 
 INTERVAL_SECONDS = 30 * 60
 METRIC_COLUMNS = (
-    "pcpr", "population", "departed", "completed", "mean_wait_s", "mean_wait_with_penalty_s",
+    "pcpr", "population", "departed", "completed", "stranded_passengers", "mean_wait_s", "mean_wait_with_penalty_s",
     "mean_ride_s", "mean_rail_travel_s", "mean_travel_s", "policy_seconds",
 )
 
@@ -218,7 +217,7 @@ def write_report(
     departures: dict[int, list[int]],
     states: dict[int, list[tuple[int, np.ndarray]]],
     stations: list[str],
-    misses: dict[int, dict[str, int]],
+    stranded: dict[int, dict[str, set[int]]],
     horizon: int,
     *,
     station_interval_counts: dict[int, np.ndarray] | None = None,
@@ -228,7 +227,8 @@ def write_report(
 
     Departure and snapshot times are seconds after 07:00. Negative departures
     mark unassigned passengers. Station vectors follow the supplied platform
-    order. Optional interval counts contain distinct waiters per 30-minute
+    order. Stranded passenger IDs from both directions of a line are combined
+    before counting. Optional interval counts contain distinct waiters per 30-minute
     interval and platform. Snapshot counts yield instantaneous queue averages.
     Local SUMO platform coordinates enable the spatial occupancy comparison.
     """
@@ -259,15 +259,16 @@ def write_report(
     )
 
     platforms = _line_platforms(stations)
-    by_line = {}
+    by_line: dict[int, dict[str, set[int]]] = {}
     for rate in rates:
-        by_line[rate] = Counter()
-        for line, count in misses.get(rate, {}).items():
-            by_line[rate][_line_id(line)] += count
-    service_lines = set(platforms).union(*(counts.keys() for counts in by_line.values()))
+        by_line[rate] = {}
+        for direction, passengers in stranded.get(rate, {}).items():
+            by_line[rate].setdefault(_line_id(direction), set()).update(passengers)
+    service_lines = set(platforms).union(*(lines.keys() for lines in by_line.values()))
     _write_csv(
-        output / "table_3_missed_boardings_by_line.csv", ("line", *_pcpr_columns(rates)),
-        ((line, *(by_line[rate][line] for rate in rates)) for line in sorted(service_lines, key=_line_sort_key)),
+        output / "table_3_stranded_passengers_by_line.csv", ("line", *_pcpr_columns(rates)),
+        ((line, *(len(by_line[rate].get(line, ())) for rate in rates))
+         for line in sorted(service_lines, key=_line_sort_key)),
     )
 
     mean_queues = {

@@ -76,7 +76,7 @@ class Run:
     completed: np.ndarray
     station_waiting: list[tuple[int, np.ndarray]]
     station_interval_counts: np.ndarray
-    missed_boardings: dict[str, int]
+    stranded_by_line: dict[str, set[int]]
     policy_seconds: float
 
 
@@ -439,17 +439,15 @@ class ShenzhenSimulation:
         waits = np.full(count, np.nan)
         rides = np.full(count, np.nan)
         travel = np.full(count, np.nan)
-        # Event endpoints let us count denied boarding even for riders who catch a later train.
-        queue_entries, boardings = defaultdict(list), defaultdict(list)
+        # Retain passenger identity across missed trains and separate ride legs.
+        waiting_intervals = defaultdict(list)
         interval_waiters = defaultdict(set)
 
         def add_wait(i: int, leg: Leg, ready: float, boarded: float) -> None:
             if not 0 <= ready < self.horizon:
                 return
             key = leg.line, leg.origin, leg.destination
-            queue_entries[key].append(ready)
-            if boarded >= 0:
-                boardings[key].append(boarded)
+            waiting_intervals[key].append((i, ready, boarded if boarded >= 0 else math.inf))
             end = min(boarded, self.horizon) if boarded >= 0 else self.horizon
             first = math.floor(ready / REPORT_INTERVAL)
             stop = math.ceil(end / REPORT_INTERVAL)
@@ -486,19 +484,20 @@ class ShenzhenSimulation:
                 document.remove(node)
             elif node.tag == "tripinfo":
                 document.remove(node)
-        for entries in (queue_entries, boardings):
-            for times in entries.values():
-                times.sort()
-        misses = self._missed_boardings(stop_out, queue_entries, boardings)
+        stranded = self._stranded_passengers(stop_out, waiting_intervals)
         counts = np.zeros((math.ceil(self.horizon / REPORT_INTERVAL), len(self.stations)), dtype=np.int64)
         for key, waiters in interval_waiters.items():
             counts[key] = len(waiters)
         return Run(departures, waits, rides, travel, completed, station_waiting, counts,
-                   misses, policy_seconds)
+                   stranded, policy_seconds)
 
-    def _missed_boardings(self, stop_out: Path, queue_entries: dict, boardings: dict) -> dict[str, int]:
-        """Count a waiting passenger once for every full train serving their ride."""
-        misses = defaultdict(int)
+    def _stranded_passengers(
+        self,
+        stop_out: Path,
+        waiting_intervals: dict[tuple[str, str, str], list[tuple[int, float, float]]],
+    ) -> dict[str, set[int]]:
+        """Find distinct passengers left behind by a full train serving their ride."""
+        full_departures = defaultdict(list)
         next_stop_index = defaultdict(int)
         for _, node in ET.iterparse(stop_out):
             if node.tag != "stopinfo" or "busStop" not in node.attrib and "trainStop" not in node.attrib:
@@ -520,8 +519,15 @@ class ShenzhenSimulation:
             if 0 <= ended <= self.horizon and capacity is not None and passengers_left >= capacity:
                 for destination in set(service.stops[stop_index + 1:]):
                     key = service.line, stop, destination
-                    arrived = bisect.bisect_right(queue_entries.get(key, ()), ended)
-                    boarded = bisect.bisect_right(boardings.get(key, ()), ended)
-                    if arrived > boarded:
-                        misses[service.line] += arrived - boarded
-        return dict(misses)
+                    if key in waiting_intervals:
+                        full_departures[key].append(ended)
+
+        stranded = defaultdict(set)
+        for key, departures in full_departures.items():
+            line, _, _ = key
+            departures.sort()
+            for passenger, ready, boarded in waiting_intervals[key]:
+                first = bisect.bisect_left(departures, ready)
+                if first < len(departures) and departures[first] < boarded:
+                    stranded[line].add(passenger)
+        return dict(stranded)

@@ -42,7 +42,7 @@ python -m shenzhen_repro train --profile fixed --config examples/fixed/config.to
 python -m shenzhen_repro evaluate --profile fixed --config examples/fixed/config.toml --network examples/fixed/network.net.xml --additional examples/fixed/stops.add.xml --routes examples/fixed/passengers.rou.xml --timetable examples/fixed/timetable.rou.xml --device cpu --checkpoint runs/fixed-example/train/checkpoint.pt --output runs/fixed-example/evaluate
 ```
 
-Preparation produces `runs/fixed-example/prepare/inputs/inputs.json` and reports six passengers and twelve scheduled trains. Training writes `runs/fixed-example/train/checkpoint.pt` and `training.csv`. Evaluation writes `runs/fixed-example/evaluate/metrics.csv` with one row per PCPR setting, plus departure counts, missed-boarding counts, and plots. In the CPU verification run with the default seed of `42`, both rows reported six completed trips.
+Preparation produces `runs/fixed-example/prepare/inputs/inputs.json` and reports six passengers and twelve scheduled trains. Training writes `runs/fixed-example/train/checkpoint.pt` and `training.csv`. Evaluation writes `runs/fixed-example/evaluate/metrics.csv` with one row per PCPR setting, plus departure counts, stranded-passenger counts, and plots. In the CPU verification run with the default seed of `42`, both rows reported six completed trips.
 
 ## Shenzhen case with authorized inputs
 
@@ -76,7 +76,7 @@ The [Shenzhen preset](shenzhen_repro/shenzhen-paper.toml) describes the case-stu
 - `experiment_settings.json` records the resolved settings. `inputs/inputs.json` records input paths, source types, passenger and service counts, and SHA-256 hashes.
 - `mean_wait_s` measures station waiting time among completed trips. `mean_wait_with_penalty_s` averages over all passengers and applies the configured unfinished-trip cost, 9,000 seconds in the Shenzhen preset. `--write-individual` exports individual metrics. Paired waiting-time increases use passengers who completed both the unguided and guided trips.
 - `mean_rail_travel_s` adds station waiting and in-vehicle time for completed trips. `mean_travel_s` measures elapsed time from departure to arrival, including access and transfer walks.
-- A missed boarding counts a waiting passenger once for each full train that departs from their platform and serves their downstream stop. A passenger can contribute several events.
+- A stranded passenger is someone who is left waiting at least once when a full train serving their downstream stop departs. `table_3_stranded_passengers_by_line.csv` counts each affected passenger once per line across both directions. The `stranded_passengers` column in `metrics.csv` counts each affected passenger once across the whole network. A passenger affected on multiple lines contributes to each of those line counts and once to the network total.
 - Evaluation tables and figures are generated from the current run.
 
 During self-play, guided passengers enter the candidate pool at the start of the simulation. The policy uses station queues, segment load rates, OD information, and the next scheduled train arrival. The encoder uses 32 channels for graph messages and 4 channels for each embedding. The Shenzhen preset uses 116 seconds per transfer in the estimated trip-time feature. SUMO computes the transfer walks during simulation.
