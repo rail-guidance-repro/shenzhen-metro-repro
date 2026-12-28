@@ -15,6 +15,8 @@ from math import fsum, isclose, isfinite
 from pathlib import Path
 from time import perf_counter
 
+from shenzhen_repro.settings import load_settings
+
 
 @dataclass(frozen=True)
 class _Itinerary:
@@ -27,7 +29,9 @@ def _nonnegative_int(value: object) -> bool:
     return type(value) is int and value >= 0
 
 
-def _read_problem(problem: Mapping[str, object]) -> tuple[dict[str, int], dict[str, list[_Itinerary]]]:
+def _read_problem(
+    problem: Mapping[str, object], horizon_seconds: int | None
+) -> tuple[dict[str, int], dict[str, list[_Itinerary]]]:
     if not isinstance(problem, Mapping):
         raise ValueError("The problem must be a JSON object")
     capacities = problem.get("segment_capacities")
@@ -57,6 +61,8 @@ def _read_problem(problem: Mapping[str, object]) -> tuple[dict[str, int], dict[s
             departure = journey.get("departure")
             if not _nonnegative_int(departure):
                 raise ValueError(f"{label} needs a nonnegative integer departure time")
+            if horizon_seconds is not None and departure >= horizon_seconds:
+                raise ValueError(f"{label} departure must be below the {horizon_seconds}-second horizon")
             segments = journey.get("segments")
             if not isinstance(segments, list) or any(
                 not isinstance(segment, str) or segment not in capacities for segment in segments
@@ -110,9 +116,19 @@ def _check_assignment(solution, itineraries, capacities):
     return assignments, loads
 
 
-def solve_exact_assignment(problem: Mapping[str, object], *, time_limit: float | None = None) -> dict:
-    """Minimize summed itinerary cost subject to each train segment's capacity."""
-    capacities, itineraries = _read_problem(problem)
+def solve_exact_assignment(
+    problem: Mapping[str, object],
+    *,
+    time_limit: float | None = None,
+    horizon_seconds: int | None = None,
+) -> dict:
+    """Minimize summed itinerary cost subject to each train segment's capacity.
+
+    If a horizon is supplied, all itinerary departures must precede it.
+    """
+    if horizon_seconds is not None and (not _nonnegative_int(horizon_seconds) or horizon_seconds == 0):
+        raise ValueError("The horizon must be a positive integer number of seconds")
+    capacities, itineraries = _read_problem(problem, horizon_seconds)
     if time_limit is not None and (not isfinite(time_limit) or time_limit <= 0):
         raise ValueError("The time limit must be a positive number of seconds")
     try:
@@ -186,10 +202,13 @@ def main() -> int:
     parser.add_argument("input", type=Path, help="JSON with passengers and segment_capacities")
     parser.add_argument("--output", type=Path, help="Write JSON to this path (default stdout)")
     parser.add_argument("--time-limit", type=float, help="MILP solution time limit in seconds")
+    parser.add_argument("--horizon", type=int,
+                        help="Exclusive departure bound in scenario seconds (default: Shenzhen preset)")
     args = parser.parse_args()
     try:
+        horizon = args.horizon if args.horizon is not None else load_settings().simulation.horizon_seconds
         problem = json.loads(args.input.read_text(encoding="utf-8-sig"))
-        solution = solve_exact_assignment(problem, time_limit=args.time_limit)
+        solution = solve_exact_assignment(problem, time_limit=args.time_limit, horizon_seconds=horizon)
         payload = json.dumps(solution, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         if args.output is None:
             print(payload, end="")

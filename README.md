@@ -85,13 +85,15 @@ The teams share a SUMO run and compare passengers by waiting-time rank at the en
 
 ## Fixed-route comparators
 
-`baseline` runs the A-SO, MSA, CE, or A2 comparison on a fixed departure-slot grid. Candidate plans are replayed in SUMO, so the number of passengers and the width of the search window affect runtime. By default, candidate slots are within 120 seconds of each passenger's original departure. This short A2 example uses the same fictional inputs as the quick start.
+`baseline` runs the A-SO, MSA, CE, or A2 comparison on the policy's decision grid across the full simulation horizon by default. With the Shenzhen preset, the study window is 07:00–09:30 and one-minute candidate slots run from 07:00 through 09:29. Each passenger's original departure also remains feasible. Set `--candidate-window` to limit alternatives to a specified number of seconds on either side of the original departure. The run records that limit in `experiment_settings.json` as `candidate_window_seconds`, with `null` indicating the full horizon.
+
+Candidate plans are replayed in SUMO, so the number of passengers and available slots affect runtime. This short A2 example uses the same fictional inputs as the quick start and sets a narrower search window.
 
 ```shell
 python -m shenzhen_repro baseline --profile fixed --config examples/fixed/config.toml --network examples/fixed/network.net.xml --additional examples/fixed/stops.add.xml --routes examples/fixed/passengers.rou.xml --timetable examples/fixed/timetable.rou.xml --method a2 --max-iterations 1 --candidate-window 60 --output runs/fixed-example/a2
 ```
 
-Exact SO solves a separately supplied JSON problem with enumerated passenger itineraries, costs, and train-segment capacities. A full Shenzhen instance requires itinerary enumeration using the authorized OD and timetable inputs.
+Exact SO solves a separately supplied JSON problem with enumerated passenger itineraries, costs, and train-segment capacities. Its command line checks that every supplied departure is within the Shenzhen study window by default, in seconds from 07:00 and strictly below 9,000. Use `--horizon` to match a different simulation horizon. To compare over the full study window, enumerate feasible itineraries across that window using the authorized OD and timetable inputs.
 
 ```shell
 python -m pip install -e ".[exact]"

@@ -301,13 +301,18 @@ def evaluate(sim: ShenzhenSimulation, output: Path, seed: int, device: torch.dev
 
 
 def evaluate_baseline(sim: ShenzhenSimulation, output: Path, seed: int, method: str,
-                      iterations: int | None, candidate_window: int, unfinished_wait: float) -> dict:
+                      iterations: int | None, candidate_window: int | None, unfinished_wait: float) -> dict:
     initial = sim.run("baseline_unguided", seed)
-    # Match the policy's decision grid within the configured search window.
+    # Match the policy's decision grid, with an optional per-passenger limit.
     interval = sim.decision_interval
-    candidates = [range(max(0, ((t - candidate_window + interval - 1) // interval) * interval),
-                        min(sim.horizon, t + candidate_window + 1), interval)
-                  for t in sim.original]
+    if candidate_window is None:
+        candidates = [range(0, sim.horizon, interval)] * len(sim.original)
+    else:
+        candidates = [
+            range(max(0, ((t - candidate_window + interval - 1) // interval) * interval),
+                  min(sim.horizon, t + candidate_window + 1), interval)
+            for t in sim.original
+        ]
 
     def evaluate_plan(times: list[int]) -> list[float]:
         if np.array_equal(times, sim.original):

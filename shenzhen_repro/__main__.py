@@ -61,8 +61,9 @@ def main() -> None:
     baseline = commands.add_parser("baseline", parents=[common], help="Run a fixed-route schedule comparator")
     baseline.add_argument("--method", choices=("a-so", "msa", "ce", "a2"), required=True)
     baseline.add_argument("--max-iterations", type=positive_int)
-    baseline.add_argument("--candidate-window", type=nonnegative_int, default=120,
-                          help="Search this many seconds on either side of each original departure")
+    baseline.add_argument("--candidate-window", type=nonnegative_int,
+                          help="Optionally limit the search to this many seconds on either side of "
+                               "each original departure (default: entire simulation horizon)")
     for command in (training, evaluation, baseline):
         command.add_argument("--device", default="auto", help="auto, cpu, cuda, or a PyTorch device")
         command.add_argument("--threads", type=positive_int, default=1, help="PyTorch CPU threads")
@@ -94,6 +95,8 @@ def execute(args: argparse.Namespace) -> None:
                             population=args.population, seed=args.seed, horizon=simulation.horizon_seconds,
                             walking_seconds=simulation.access_seconds)
     resolved = {"command": args.command, "profile": args.profile, "seed": args.seed, **asdict(settings)}
+    if args.command == "baseline":
+        resolved["candidate_window_seconds"] = args.candidate_window
     manifest = output / "experiment_settings.json"
     print(f"{inputs.profile}: {inputs.population:,} passengers, {inputs.service_count} service definitions", flush=True)
     if args.command == "prepare":
