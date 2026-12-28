@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shenzhen-metro-repro"
+version = "0.1.0"
+description = "SUMO and DHGNN self-play companion code for the Shenzhen Metro case study"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.8,<4",
+    "numpy>=1.26,<3",
+    "sumolib==1.23.1",
+    "torch>=2.5,<3",
+    "traci==1.23.1",
+]
+
+[project.optional-dependencies]
+exact = ["scipy>=1.11,<2"]
+
+[project.scripts]
+shenzhen-repro = "shenzhen_repro.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["shenzhen_repro*"]
+
+[tool.setuptools.package-data]
+shenzhen_repro = ["shenzhen-paper.toml", "network/true_line.net.xml", "network/true_line.add.xml"]

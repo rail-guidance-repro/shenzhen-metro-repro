@@ -1,0 +1,12 @@
+# Short run settings for the fictional fixed-input example.
+[simulation]
+horizon_seconds = 720
+access_seconds = 15
+transfer_estimate_seconds = 25
+
+[self_play]
+episodes = 1
+unfinished_wait_seconds = 720.0
+
+[evaluation]
+pcpr_percent = [0, 100]

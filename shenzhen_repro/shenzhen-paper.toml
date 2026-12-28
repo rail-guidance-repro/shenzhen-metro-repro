@@ -1,0 +1,31 @@
+# Shenzhen Metro case study settings.
+[simulation]
+horizon_seconds = 9000
+step_seconds = 1
+decision_interval_seconds = 60
+access_seconds = 240
+# Paper median used for the itinerary estimate. SUMO simulates the actual walk.
+transfer_estimate_seconds = 116
+
+[policy]
+# Graph messages use 32 hidden channels and embeddings use 4 channels.
+hidden_dim = 32
+embedding_dim = 4
+
+[self_play]
+episodes = 1500
+sync_interval = 20
+deferral_penalty = 0.01
+individual_reward_weight = 0.5
+epsilon = 1e-8
+learning_rate = 3e-4
+lr_step_episodes = 200
+lr_decay_factor = 0.9
+encoder_grad_clip = 1.0
+policy_grad_clip = 0.5
+# An unfinished trip receives 2.5 hours of waiting cost.
+unfinished_wait_seconds = 9000.0
+decision_batch_size = 32768
+
+[evaluation]
+pcpr_percent = [0, 20, 40, 60, 80, 100]

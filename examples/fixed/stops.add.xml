@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<additional>
+    <busStop id="bs_1_1" lane="west_1" startPos="75" endPos="100"/>
+    <busStop id="bs_1_2" lane="transfer_1" startPos="65" endPos="90"/>
+    <busStop id="bs_2_1" lane="transfer_1" startPos="100" endPos="125"/>
+    <busStop id="bs_2_2" lane="east_1" startPos="75" endPos="100"/>
+</additional>

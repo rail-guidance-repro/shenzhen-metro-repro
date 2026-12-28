@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<routes>
+    <!-- Fictional services. All stop times are absolute scenario seconds. -->
+    <vType id="sample_train" vClass="rail" length="20" minGap="2.5" personCapacity="6" maxSpeed="17" accel="3" decel="4.5" speedFactor="1" boardingDuration="0.5" />
+    <route id="west_to_transfer" edges="west transfer" />
+    <route id="transfer_to_east" edges="transfer east" />
+    <vehicle id="west_1" type="sample_train" route="west_to_transfer" line="line_1" depart="0">
+        <stop busStop="bs_1_1" arrival="12" until="30" duration="8" />
+        <stop busStop="bs_1_2" arrival="50" until="61" duration="8" />
+    </vehicle>
+    <vehicle id="east_1" type="sample_train" route="transfer_to_east" line="line_2" depart="55">
+        <stop busStop="bs_2_1" arrival="69" until="87" duration="8" />
+        <stop busStop="bs_2_2" arrival="106" until="117" duration="8" />
+    </vehicle>
+    <vehicle id="west_2" type="sample_train" route="west_to_transfer" line="line_1" depart="120">
+        <stop busStop="bs_1_1" arrival="132" until="150" duration="8" />
+        <stop busStop="bs_1_2" arrival="170" until="181" duration="8" />
+    </vehicle>
+    <vehicle id="east_2" type="sample_train" route="transfer_to_east" line="line_2" depart="175">
+        <stop busStop="bs_2_1" arrival="189" until="207" duration="8" />
+        <stop busStop="bs_2_2" arrival="226" until="237" duration="8" />
+    </vehicle>
+    <vehicle id="west_3" type="sample_train" route="west_to_transfer" line="line_1" depart="240">
+        <stop busStop="bs_1_1" arrival="252" until="270" duration="8" />
+        <stop busStop="bs_1_2" arrival="290" until="301" duration="8" />
+    </vehicle>
+    <vehicle id="east_3" type="sample_train" route="transfer_to_east" line="line_2" depart="295">
+        <stop busStop="bs_2_1" arrival="309" until="327" duration="8" />
+        <stop busStop="bs_2_2" arrival="346" until="357" duration="8" />
+    </vehicle>
+    <vehicle id="west_4" type="sample_train" route="west_to_transfer" line="line_1" depart="360">
+        <stop busStop="bs_1_1" arrival="372" until="390" duration="8" />
+        <stop busStop="bs_1_2" arrival="410" until="421" duration="8" />
+    </vehicle>
+    <vehicle id="east_4" type="sample_train" route="transfer_to_east" line="line_2" depart="415">
+        <stop busStop="bs_2_1" arrival="429" until="447" duration="8" />
+        <stop busStop="bs_2_2" arrival="466" until="477" duration="8" />
+    </vehicle>
+    <vehicle id="west_5" type="sample_train" route="west_to_transfer" line="line_1" depart="480">
+        <stop busStop="bs_1_1" arrival="492" until="510" duration="8" />
+        <stop busStop="bs_1_2" arrival="530" until="541" duration="8" />
+    </vehicle>
+    <vehicle id="east_5" type="sample_train" route="transfer_to_east" line="line_2" depart="535">
+        <stop busStop="bs_2_1" arrival="549" until="567" duration="8" />
+        <stop busStop="bs_2_2" arrival="586" until="597" duration="8" />
+    </vehicle>
+    <vehicle id="west_6" type="sample_train" route="west_to_transfer" line="line_1" depart="600">
+        <stop busStop="bs_1_1" arrival="612" until="630" duration="8" />
+        <stop busStop="bs_1_2" arrival="650" until="661" duration="8" />
+    </vehicle>
+    <vehicle id="east_6" type="sample_train" route="transfer_to_east" line="line_2" depart="655">
+        <stop busStop="bs_2_1" arrival="669" until="687" duration="8" />
+        <stop busStop="bs_2_2" arrival="706" until="717" duration="8" />
+    </vehicle>
+</routes>

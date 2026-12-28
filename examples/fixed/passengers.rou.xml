@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <!-- Fictional passenger IDs, original home departure times and itineraries. -->
+    <person id="sample_01" depart="0">
+        <walk from="west" busStop="bs_1_1"/>
+        <ride busStop="bs_1_2" lines="line_1"/>
+        <walk edges="transfer" busStop="bs_2_1"/>
+        <ride busStop="bs_2_2" lines="line_2"/>
+    </person>
+    <person id="sample_02" depart="8">
+        <walk from="west" busStop="bs_1_1"/>
+        <ride busStop="bs_1_2" lines="line_1"/>
+    </person>
+    <person id="sample_03" depart="18">
+        <walk from="transfer" busStop="bs_2_1"/>
+        <ride busStop="bs_2_2" lines="line_2"/>
+    </person>
+    <person id="sample_04" depart="55">
+        <walk from="west" busStop="bs_1_1"/>
+        <ride busStop="bs_1_2" lines="line_1"/>
+        <walk edges="transfer" busStop="bs_2_1"/>
+        <ride busStop="bs_2_2" lines="line_2"/>
+    </person>
+    <person id="sample_05" depart="85">
+        <walk from="west" busStop="bs_1_1"/>
+        <ride busStop="bs_1_2" lines="line_1"/>
+    </person>
+    <person id="sample_06" depart="130">
+        <walk from="transfer" busStop="bs_2_1"/>
+        <ride busStop="bs_2_2" lines="line_2"/>
+    </person>
+</routes>

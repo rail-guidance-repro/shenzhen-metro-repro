@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="0.00,0.00,900.00,0.00" origBoundary="0.00,0.00,900.00,0.00" projParameter="!"/>
+
+    <edge id=":junction_east_0" function="internal">
+        <lane id=":junction_east_0_0" index="0" allow="rail" speed="17.00" length="0.10" shape="600.00,-1.60 600.00,-1.60"/>
+    </edge>
+    <edge id=":junction_west_0" function="internal">
+        <lane id=":junction_west_0_0" index="0" allow="rail" speed="17.00" length="0.10" shape="300.00,-1.60 300.00,-1.60"/>
+    </edge>
+
+    <edge id="east" from="junction_east" to="station_east" priority="-1">
+        <lane id="east_0" index="0" allow="pedestrian" speed="17.00" length="300.00" width="2.00" shape="600.00,-4.20 900.00,-4.20"/>
+        <lane id="east_1" index="1" allow="rail" speed="17.00" length="300.00" shape="600.00,-1.60 900.00,-1.60"/>
+    </edge>
+    <edge id="transfer" from="junction_west" to="junction_east" priority="-1">
+        <lane id="transfer_0" index="0" allow="pedestrian" speed="17.00" length="300.00" width="2.00" shape="300.00,-4.20 600.00,-4.20"/>
+        <lane id="transfer_1" index="1" allow="rail" speed="17.00" length="300.00" shape="300.00,-1.60 600.00,-1.60"/>
+    </edge>
+    <edge id="west" from="station_west" to="junction_west" priority="-1">
+        <lane id="west_0" index="0" allow="pedestrian" speed="17.00" length="300.00" width="2.00" shape="0.00,-4.20 300.00,-4.20"/>
+        <lane id="west_1" index="1" allow="rail" speed="17.00" length="300.00" shape="0.00,-1.60 300.00,-1.60"/>
+    </edge>
+
+    <junction id="junction_east" type="priority" x="600.00" y="0.00" incLanes="transfer_0 transfer_1" intLanes=":junction_east_0_0" shape="600.00,0.00 600.00,-5.20 600.00,0.00">
+        <request index="0" response="0" foes="0" cont="0"/>
+    </junction>
+    <junction id="junction_west" type="priority" x="300.00" y="0.00" incLanes="west_0 west_1" intLanes=":junction_west_0_0" shape="300.00,0.00 300.00,-5.20 300.00,0.00">
+        <request index="0" response="0" foes="0" cont="0"/>
+    </junction>
+    <junction id="station_east" type="dead_end" x="900.00" y="0.00" incLanes="east_0 east_1" intLanes="" shape="900.00,-5.20 900.00,0.00"/>
+    <junction id="station_west" type="dead_end" x="0.00" y="0.00" incLanes="" intLanes="" shape="0.00,0.00 0.00,-5.20"/>
+
+    <connection from="transfer" to="east" fromLane="1" toLane="1" via=":junction_east_0_0" dir="s" state="M"/>
+    <connection from="west" to="transfer" fromLane="1" toLane="1" via=":junction_west_0_0" dir="s" state="M"/>
+
+    <connection from=":junction_east_0" to="east" fromLane="0" toLane="1" dir="s" state="M"/>
+    <connection from=":junction_west_0" to="transfer" fromLane="0" toLane="1" dir="s" state="M"/>
+
+</net>

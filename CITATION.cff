@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the companion manuscript."
+title: "Cooperative Travel Guidance for Passenger Departure Times in Urban Rail Transit Based on Heterogeneous Graph and Multi-Agent Reinforcement Learning"
+type: software
+license: MIT
+version: "0.1.0"
+authors:
+  - family-names: Xi
+    given-names: Yuliang
+    affiliation: "School of Internet, Anhui University"
+  - family-names: Wang
+    given-names: Feiyang
+    affiliation: "School of Internet, Anhui University"
+  - family-names: Du
+    given-names: Qingyun
+    affiliation: "School of Resources and Environmental Science, Wuhan University"
+  - family-names: Peng
+    given-names: Jiali
+    affiliation: "School of Internet, Anhui University"
+  - family-names: Dan
+    given-names: Tianxiang
+    affiliation: "School of Internet, Anhui University"
+  - family-names: Xu
+    given-names: Qixi
+    affiliation: "School of Electronic and Information Engineering, Anhui Jianzhu University"
+  - family-names: Wang
+    given-names: Yunxi
+    affiliation: "School of Internet, Anhui University"
+  - family-names: Yang
+    given-names: Bo
+    affiliation: "School of Internet, Anhui University"
