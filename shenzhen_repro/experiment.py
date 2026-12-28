@@ -6,13 +6,15 @@ import csv
 import hashlib
 import json
 from dataclasses import asdict
+from math import fsum
 from pathlib import Path
+from shutil import copy2
 from time import perf_counter
 
 import numpy as np
 import torch
 
-from .baselines import optimize_departures
+from .baselines import BaselineFeedback, optimize_departures
 from .policy import DHGNNPolicy, normalized_returns, reinforce_loss
 from .settings import PolicySettings, SelfPlaySettings
 from .simulation import Run, ShenzhenSimulation, Snapshot
@@ -303,7 +305,8 @@ def evaluate(sim: ShenzhenSimulation, output: Path, seed: int, device: torch.dev
 
 def evaluate_baseline(sim: ShenzhenSimulation, output: Path, seed: int, method: str,
                       iterations: int | None, candidate_window: int | None, unfinished_wait: float) -> dict:
-    initial = sim.run("baseline_unguided", seed)
+    from .baseline_feedback import build_forecaster
+
     # Match the policy's decision grid, with an optional per-passenger limit.
     interval = sim.decision_interval
     if candidate_window is None:
@@ -315,20 +318,49 @@ def evaluate_baseline(sim: ShenzhenSimulation, output: Path, seed: int, method: 
             for t in sim.original
         ]
 
-    def evaluate_plan(times: list[int]) -> list[float]:
-        if np.array_equal(times, sim.original):
-            run = initial
-        else:
-            run = sim.run("baseline_candidate", seed, departure_plan=times, sample_state=False)
-        return waiting_costs(run, unfinished_wait).tolist()
+    initial = best_run = None
+    best_cost = float("inf")
+    sumo_seconds = feedback_seconds = 0.0
+    selected_work = sim.work_dir / f"baseline_{method}"
+
+    def keep_replay(source: Path) -> None:
+        selected_work.mkdir(parents=True, exist_ok=True)
+        for name in ("tripinfo.xml", "stops.xml", "sumo.log", "sumo-errors.log"):
+            artifact = source / name
+            if artifact.is_file():
+                copy2(artifact, selected_work / name)
+
+    def evaluate_plan(times: list[int]) -> BaselineFeedback:
+        nonlocal initial, best_run, best_cost, sumo_seconds, feedback_seconds
+        label = "baseline_unguided" if initial is None else "baseline_candidate"
+        work = sim.work_dir / label
+        started = perf_counter()
+        run = sim.run(label, seed, departure_plan=times, sample_state=False)
+        sumo_seconds += perf_counter() - started
+
+        started = perf_counter()
+        costs = waiting_costs(run, unfinished_wait)
+        forecaster = build_forecaster(sim, work, unfinished_wait)
+        if initial is None:
+            initial = run
+        total = fsum(costs)
+        if total < best_cost:
+            best_cost, best_run = total, run
+            if run is not initial:
+                keep_replay(work)
+        feedback_seconds += perf_counter() - started
+        return BaselineFeedback(costs, forecaster.estimate)
 
     start = perf_counter()
     result = optimize_departures(method, sim.original.tolist(), candidates, evaluate_plan,
                                  seed=seed, max_iterations=iterations)
+    assert initial is not None and best_run is not None
+    if best_run is initial:
+        keep_replay(sim.work_dir / "baseline_unguided")
     elapsed = perf_counter() - start
-    run = sim.run(f"baseline_{method}", seed, departure_plan=result.departure_times)
     row = {"method": method, "compute_seconds": elapsed, "evaluations": result.evaluations,
-           "objective": result.objective, **metrics(run, unfinished_wait), **paired_waits(initial, run)}
+           "sumo_seconds": sumo_seconds, "feedback_seconds": feedback_seconds,
+           "objective": result.objective, **metrics(best_run, unfinished_wait), **paired_waits(initial, best_run)}
     write_csv(output / "baseline_metrics.csv", [row])
     write_csv(output / "baseline_iterations.csv",
               [{"iteration": i, "best_cost": cost} for i, cost in enumerate(result.history)])

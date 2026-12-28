@@ -87,7 +87,11 @@ The teams share a SUMO run and compare passengers by waiting-time rank at the en
 
 `baseline` runs the A-SO, MSA, CE, or A2 comparison on the policy's decision grid across the full simulation horizon by default. With the Shenzhen preset, the study window is 07:00–09:30 and one-minute candidate slots run from 07:00 through 09:29. Each passenger's original departure also remains feasible. Set `--candidate-window` to limit alternatives to a specified number of seconds on either side of the original departure. The run records that limit in `experiment_settings.json` as `candidate_window_seconds`, with `null` indicating the full horizon.
 
-Candidate plans are replayed in SUMO, so the number of passengers and available slots affect runtime. This short A2 example uses the same fictional inputs as the quick start and sets a narrower search window.
+The first SUMO replay uses the original departures. Each optimization round uses the latest replay's train arrival and departure times, remaining seats, and observed transfer walks to score each passenger's candidate departures offline. A rider can reuse their seat on a train they boarded in that replay if the new departure still reaches it in time. The optimizer submits one combined departure plan to SUMO when the round changes the plan. The resulting trace supplies the next round's inputs, and the lowest-cost observed replay supplies the final metrics.
+
+A-SO adjusts the share of ranked recommendations among 25%, 50%, and 100% across rounds using the observed cost. MSA applies a shrinking fraction of recommendations, CE scores sampled plans offline, and A2 applies the improving individual recommendations. `evaluations` counts full SUMO replays, including the original plan. `compute_seconds` measures total elapsed time, with `sumo_seconds` and `feedback_seconds` reported separately.
+
+This short A2 example uses the same fictional inputs as the quick start and sets a narrower search window.
 
 ```shell
 python -m shenzhen_repro baseline --profile fixed --config examples/fixed/config.toml --network examples/fixed/network.net.xml --additional examples/fixed/stops.add.xml --routes examples/fixed/passengers.rou.xml --timetable examples/fixed/timetable.rou.xml --method a2 --max-iterations 1 --candidate-window 60 --output runs/fixed-example/a2
